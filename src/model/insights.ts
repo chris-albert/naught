@@ -199,11 +199,11 @@ function payeeGroups(charges: Transaction[]): Map<string, string> {
   return groups
 }
 
-/** `isoDate` a year later; Feb 29 lands on Feb 28. */
-function yearAfter(isoDate: string): string {
+/** `isoDate` `months` later; a day the month does not have lands on its last day (Feb 29 a year on is Feb 28). */
+function monthsAfter(isoDate: string, months: number): string {
   const [y, m, d] = isoDate.split('-').map(Number)
-  const next = new Date(Date.UTC(y + 1, m - 1, d))
-  if (next.getUTCMonth() !== m - 1) next.setUTCDate(0)
+  const next = new Date(Date.UTC(y, m - 1 + months, d))
+  if (next.getUTCMonth() !== (m - 1 + months) % 12) next.setUTCDate(0)
   return next.toISOString().slice(0, 10)
 }
 
@@ -308,13 +308,38 @@ export function recurringPayees(file: BudgetFile, today: string, lookbackMonths 
       lastDate: last.date,
       lastAmount: -last.amount,
       status,
-      nextDate: cadence === 'yearly' && status === 'active' ? yearAfter(last.date) : undefined,
+      nextDate: cadence === 'yearly' && status === 'active' ? monthsAfter(last.date, 12) : undefined,
       priceChange,
     })
   }
   payees.sort((a, b) => b.monthlyCost - a.monthlyCost)
   const fixedMonthly = sum(payees.filter((p) => p.stable && p.status !== 'stopped').map((p) => p.monthlyCost))
   return { payees, fixedMonthly, count: payees.length }
+}
+
+// ---------- upcoming charges ----------
+
+export interface UpcomingCharge {
+  payee: string
+  cadence: Cadence
+  /** When the next charge should land: a month (or a year) after the last one. */
+  date: string
+  amount: Cents
+}
+
+/** Recurring payees whose next charge should land from `today` through `days` days out, soonest first. Stopped payees are left out. */
+export function upcomingCharges(file: BudgetFile, today: string, days = 14): UpcomingCharge[] {
+  const until = new Date(Date.parse(today) + days * DAY).toISOString().slice(0, 10)
+  return recurringPayees(file, today)
+    .payees.filter((p) => p.status !== 'stopped')
+    .map((p) => ({
+      payee: p.payee,
+      cadence: p.cadence,
+      date: monthsAfter(p.lastDate, p.cadence === 'monthly' ? 1 : 12),
+      amount: p.priceChange?.to ?? p.amount,
+    }))
+    .filter((c) => c.date >= today && c.date <= until)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.amount - a.amount))
 }
 
 // ---------- top payees ----------

@@ -24,7 +24,9 @@ Early skeleton. Working today:
   accounts that do not match the bank), the last bank sync with a Sync now
   button, a chart of the month's spending adding up day by day against the
   usual, spending by group, income against spending for the last six months,
-  and the latest transactions.
+  the latest transactions, and a row of insights: subscriptions and bills
+  expected in the next two weeks, the categories furthest from their usual
+  spending by this day, the month's top payees, and its biggest purchases.
 - Budget page: month navigation, To Budget, per-category assigned / activity /
   available with editable assignments. Autosaves to the file. Clicking a
   category name opens a panel with its numbers for the month, a monthly
