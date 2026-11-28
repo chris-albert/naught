@@ -25,7 +25,9 @@ Early skeleton. Working today:
   button, a chart of the month's spending adding up day by day against the
   usual and a straight line to the month's target (the category targets
   added up), spending by group, income against spending for the last six months,
-  and the latest transactions.
+  the latest transactions, and a row of insights: subscriptions and bills
+  expected in the next two weeks, the categories furthest from their usual
+  spending by this day, the month's top payees, and its biggest purchases.
 - Budget page: month navigation, To Budget, per-category assigned / activity /
   available with editable assignments. Autosaves to the file. Clicking a
   category name opens a panel with its numbers for the month, a monthly
