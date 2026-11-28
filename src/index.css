@@ -914,6 +914,8 @@ a.stat:not(.to-budget):hover { border-color: var(--accent); }
 .series-usual-line { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 5; stroke-linecap: round; }
 .series-usual-dot { fill: var(--panel); stroke: var(--muted); stroke-width: 2; }
 .swatch.swatch-usual { background: none; border-top: 2px dashed var(--muted); height: 0; border-radius: 0; vertical-align: 3px; }
+.series-target-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; }
+.swatch.swatch-target { background: none; border-top: 2px solid var(--accent); height: 0; border-radius: 0; vertical-align: 3px; }
 .home-groups { display: grid; grid-template-columns: minmax(0, auto) minmax(60px, 1fr) auto; gap: 10px 12px; align-items: center; margin: 4px 0 2px; font-size: 13px; }
 .home-groups .pace-bar { height: 8px; }
 .home-groups .pace-average { top: -3px; bottom: -3px; }

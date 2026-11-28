@@ -62,6 +62,8 @@ export interface SpendingCurve {
   actual: Cents[]
   /** The same through each day of the month, averaged over the earlier months that had spending. Empty without any. */
   usual: Cents[]
+  /** A straight line to the month's target, the monthly targets of the visible living categories added up; the last day is the full target. Empty without any. */
+  target: Cents[]
 }
 
 /**
@@ -86,8 +88,11 @@ export function spendingCurve(file: BudgetFile, today: string, window = 12): Spe
   for (const days of through) for (let d = 1; d < days.length; d++) days[d] += days[d - 1]
 
   const earlier = through.slice(0, -1).filter((days) => days[30] > 0)
+  const target = [...categories.values()].filter((c) => !c.reserve && !c.hidden).reduce((t, c) => t + (c.target ?? 0), 0)
+  const length = daysInMonth(month)
   return {
     actual: through[through.length - 1].slice(0, dayOf(today)),
-    usual: earlier.length ? Array.from({ length: daysInMonth(month) }, (_, d) => avg(earlier.map((days) => days[d]))) : [],
+    usual: earlier.length ? Array.from({ length }, (_, d) => avg(earlier.map((days) => days[d]))) : [],
+    target: target > 0 ? Array.from({ length }, (_, d) => Math.round((target * (d + 1)) / length)) : [],
   }
 }

@@ -23,7 +23,8 @@ Early skeleton. Working today:
   (uncategorized transactions, overspent categories, unfunded targets,
   accounts that do not match the bank), the last bank sync with a Sync now
   button, a chart of the month's spending adding up day by day against the
-  usual, spending by group, income against spending for the last six months,
+  usual and a straight line to the month's target (the category targets
+  added up), spending by group, income against spending for the last six months,
   the latest transactions, and a row of insights: subscriptions and bills
   expected in the next two weeks, the categories furthest from their usual
   spending by this day, the month's top payees, and its biggest purchases.
