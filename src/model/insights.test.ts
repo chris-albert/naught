@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { looksRaw, normalizePayee, recurringPayees, reserveHealth, setNotRecurring, targetAdherence, topPayees } from './insights'
+import { looksRaw, normalizePayee, recurringPayees, reserveHealth, setNotRecurring, targetAdherence, topPayees, upcomingCharges } from './insights'
 import { emptyBudget, INCOME_CATEGORY_ID, type BudgetFile, type Transaction } from './types'
 
 function fixture(): BudgetFile {
@@ -231,6 +231,28 @@ describe('recurringPayees', () => {
     f = setNotRecurring(f, 'Therapist', false)
     expect(f.notRecurring).toEqual([])
     expect(recurringPayees(f, '2026-10-19').payees).toHaveLength(2)
+  })
+})
+
+describe('upcomingCharges', () => {
+  it('lists the recurring charges due in the next two weeks, soonest first', () => {
+    const f = fixture()
+    f.transactions.push(
+      ...['2026-09-02', '2026-10-02', '2026-11-02'].map((date) => txn({ date, amount: -1549, payee: 'Netflix', categoryId: 'fun' })),
+      // a month after Oct 31 is Nov 30, not Dec 1
+      ...['2026-08-31', '2026-09-30', '2026-10-31'].map((date) => txn({ date, amount: -150000, payee: 'Landlord', categoryId: 'rent' })),
+      // next due Dec 20: past the window
+      ...['2026-09-20', '2026-10-20', '2026-11-20'].map((date) => txn({ date, amount: -999, payee: 'Hulu', categoryId: 'fun' })),
+      // due on the 25th and not seen yet: late, not upcoming
+      ...['2026-08-25', '2026-09-25', '2026-10-25'].map((date) => txn({ date, amount: -500, payee: 'News', categoryId: 'fun' })),
+      txn({ date: '2024-12-05', amount: -14900, payee: 'Costco', categoryId: 'food' }),
+      txn({ date: '2025-12-05', amount: -14900, payee: 'Costco', categoryId: 'food' }),
+    )
+    expect(upcomingCharges(f, '2026-11-27')).toEqual([
+      { payee: 'Landlord', cadence: 'monthly', date: '2026-11-30', amount: 150000 },
+      { payee: 'Netflix', cadence: 'monthly', date: '2026-12-02', amount: 1549 },
+      { payee: 'Costco', cadence: 'yearly', date: '2026-12-05', amount: 14900 },
+    ])
   })
 })
 

@@ -5,10 +5,12 @@ import { MonthlyBars } from '../components/MonthlyBars'
 import { SpendingCurve } from '../components/SpendingCurve'
 import { currentDate, formatMonth, ordinalDay } from '../model/dates'
 import { buildHome, spendingCurve, type Home, type SpendingCurve as Curve } from '../model/home'
+import { topPayees, upcomingCharges, type PayeeTotal, type UpcomingCharge } from '../model/insights'
 import { formatCents } from '../model/money'
 import { buildMonthReview, type Pace } from '../model/monthReview'
 import { buildReport, monthRange } from '../model/reports'
 import { isSplit } from '../model/splits'
+import { trendPath } from '../model/trend'
 import { INCOME_CATEGORY_ID, type BudgetFile, type Transaction } from '../model/types'
 import { getAccessUrl } from '../simplefin/client'
 import { useBudget } from '../store/budgetStore'
@@ -22,6 +24,12 @@ const RECENT_MONTHS = 6
 /** A sync older than this many days is called out. */
 const STALE_AFTER_DAYS = 3
 
+/** How many days ahead the coming up card looks. */
+const UPCOMING_DAYS = 14
+
+/** How many rows each insight card lists. */
+const INSIGHT_ROWS = 5
+
 /** Home: where the budget stands today, what is waiting on you, and what the bank last sent. */
 export function HomePage() {
   const file = useBudget((s) => s.file)!
@@ -32,6 +40,8 @@ export function HomePage() {
   const day = Number(today.slice(8))
   const curve = useMemo(() => spendingCurve(file, today), [file, today])
   const recentMonths = useMemo(() => buildReport(file, monthRange(home.month, RECENT_MONTHS), day).summaries, [file, home.month, day])
+  const upcoming = useMemo(() => upcomingCharges(file, today, UPCOMING_DAYS), [file, today])
+  const payees = useMemo(() => topPayees(file, [home.month], INSIGHT_ROWS), [file, home.month])
 
   return (
     <>
@@ -100,6 +110,12 @@ export function HomePage() {
           </section>
         </div>
         <RecentTransactions file={file} transactions={home.recent} />
+        <div className="home-grid">
+          <ComingUp charges={upcoming} />
+          {pace && review.comparedMonths > 0 && <OffUsual pace={pace} day={day} />}
+          <TopPayees payees={payees} />
+          <BiggestPurchases file={file} transactions={review.largest} />
+        </div>
       </div>
     </>
   )
@@ -304,6 +320,143 @@ function GroupSpending({ pace }: { pace: Pace }) {
           <i className="swatch swatch-average" /> Average month
         </span>
       </div>
+    </section>
+  )
+}
+
+/** "Dec 2" for an ISO date. */
+const shortDate = (isoDate: string) => new Date(isoDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+/** Subscriptions and bills expected in the next two weeks, going by when each last charged. */
+function ComingUp({ charges }: { charges: UpcomingCharge[] }) {
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h3>Coming up</h3>
+        <Link to="/app/reports/insights" className="home-more">
+          Insights ›
+        </Link>
+      </div>
+      {charges.length === 0 ? (
+        <p className="muted">No subscriptions or bills expected in the next {UPCOMING_DAYS} days.</p>
+      ) : (
+        <>
+          <ul className="home-list">
+            {charges.map((c) => (
+              <li key={c.payee}>
+                <Link className="name" to={trendPath({ kind: 'payee', name: c.payee })}>
+                  {c.payee}
+                  {c.cadence === 'yearly' && <span className="tag">yearly</span>}
+                </Link>
+                <span className="muted">{shortDate(c.date)}</span>
+                <span className="mover-delta">{formatCents(c.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted home-list-foot">
+            About {formatCents(charges.reduce((t, c) => t + c.amount, 0))} in the next {UPCOMING_DAYS} days.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** The categories furthest from what they have usually spent by this day of the month, either way. */
+function OffUsual({ pace, day }: { pace: Pace; day: number }) {
+  const rows = pace.groups
+    .flatMap((g) => g.categories)
+    .map((c) => ({ ...c, delta: c.soFar - c.usualByNow }))
+    .filter((c) => c.delta !== 0)
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    .slice(0, INSIGHT_ROWS)
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h3>Furthest from the usual</h3>
+        <Link to="/app/reports/month" className="home-more">
+          Month review ›
+        </Link>
+      </div>
+      {rows.length === 0 ? (
+        <p className="muted">Every category is where it usually is by the {ordinalDay(day)}.</p>
+      ) : (
+        <ul className="home-list">
+          {rows.map((c) => (
+            <li key={c.category.id}>
+              <Link className="name" to={trendPath({ kind: 'category', id: c.category.id })}>
+                {c.category.name}
+              </Link>
+              <span className="muted">
+                {formatCents(c.soFar)} vs {formatCents(c.usualByNow)}
+              </span>
+              <span className={`mover-delta ${c.delta > 0 ? 'soft-neg' : 'soft-pos'}`}>
+                {c.delta > 0 ? '▲' : '▼'} {formatCents(Math.abs(c.delta))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** Who has been paid the most this month, net of refunds. */
+function TopPayees({ payees }: { payees: PayeeTotal[] }) {
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h3>Top payees this month</h3>
+        <Link to="/app/reports/insights" className="home-more">
+          Insights ›
+        </Link>
+      </div>
+      {payees.length === 0 ? (
+        <p className="muted">Nothing spent yet.</p>
+      ) : (
+        <ul className="home-list">
+          {payees.map((p) => (
+            <li key={p.payee}>
+              <Link className="name" to={trendPath({ kind: 'payee', name: p.payee })}>
+                {p.payee}
+              </Link>
+              <span className="muted">{p.count === 1 ? '1 transaction' : `${p.count} transactions`}</span>
+              <span className="mover-delta">{formatCents(p.total)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** The month's largest single outflows. */
+function BiggestPurchases({ file, transactions }: { file: BudgetFile; transactions: Transaction[] }) {
+  const categoryName = new Map(file.categories.map((c) => [c.id, c.name]))
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h3>Biggest purchases this month</h3>
+        <Link to="/app/reports/month" className="home-more">
+          Month review ›
+        </Link>
+      </div>
+      {transactions.length === 0 ? (
+        <p className="muted">Nothing spent yet.</p>
+      ) : (
+        <ul className="home-list">
+          {transactions.map((t, i) => (
+            <li key={i}>
+              <span className="name">
+                {t.payee || <span className="muted">No payee</span>}
+                <span className="muted"> · {t.categoryId ? categoryName.get(t.categoryId) ?? '?' : 'Uncategorized'}</span>
+              </span>
+              <span className="muted">{shortDate(t.date)}</span>
+              <span className="mover-delta">{formatCents(-t.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
