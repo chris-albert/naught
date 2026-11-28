@@ -8,13 +8,14 @@ const W = 900
 const H = 220
 const PAD = { top: 12, right: 16, bottom: 28, left: 56 }
 
-/** Living spending adding up through the month as a line that stops at today, over a dashed line of how it usually adds up. */
+/** Living spending adding up through the month as a line that stops at today, over a dashed line of how it usually adds up and a straight line to the month's target. */
 export function SpendingCurve({ curve, monthLabel }: { curve: Curve; /** "Nov", for the day labels. */ monthLabel: string }) {
   const [hover, setHover] = useState<number | null>(null)
-  const { actual, usual } = curve
-  const days = Math.max(actual.length, usual.length)
+  const { actual, usual, target } = curve
+  const days = Math.max(actual.length, usual.length, target.length)
   const lo = Math.min(0, ...actual, ...usual)
-  const hi = Math.max(1, ...actual, ...usual)
+  const hi = Math.max(1, ...actual, ...usual, ...target)
+  const goal = target[target.length - 1]
   const innerW = W - PAD.left - PAD.right
   const innerH = H - PAD.top - PAD.bottom
   const band = innerW / days
@@ -40,6 +41,15 @@ export function SpendingCurve({ curve, monthLabel }: { curve: Curve; /** "Nov", 
           ))}
           <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} className="chart-baseline" />
           <path d={area} className="series-spent-area" />
+          {target.length > 0 && (
+            <>
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(goal)} y2={y(goal)} className="chart-target" />
+              <text x={PAD.left + 6} y={y(goal) - 7} className="chart-axis">
+                Target {formatCents(goal)}
+              </text>
+              <path d={line(target)} className="series-target-line" />
+            </>
+          )}
           {usual.length > 0 && <path d={line(usual)} className="series-usual-line" />}
           <path d={line(actual)} className="series-spent-line" />
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + innerH} className="chart-crosshair" />}
@@ -74,6 +84,7 @@ export function SpendingCurve({ curve, monthLabel }: { curve: Curve; /** "Nov", 
             </strong>
             {hover <= today && <TipRow swatch="series-spending" label="Spent" value={formatCents(actual[hover])} />}
             {usual.length > 0 && <TipRow swatch="swatch-usual" label="Usual" value={formatCents(usual[hover])} />}
+            {target.length > 0 && <TipRow swatch="swatch-target" label="Target" value={formatCents(target[hover])} />}
             {hover <= today && usual.length > 0 && (
               <TipRow
                 label="Difference"
@@ -90,6 +101,11 @@ export function SpendingCurve({ curve, monthLabel }: { curve: Curve; /** "Nov", 
         {usual.length > 0 && (
           <span>
             <i className="swatch swatch-usual" /> Usual by that day
+          </span>
+        )}
+        {target.length > 0 && (
+          <span>
+            <i className="swatch swatch-target" /> Target by that day
           </span>
         )}
       </div>

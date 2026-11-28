@@ -133,6 +133,22 @@ describe('spendingCurve', () => {
     expect(usual[29]).toBe(1500) // August's charge on the 31st falls outside a 30-day month
   })
 
+  it('draws a straight line to the targets of the visible living categories', () => {
+    const f = fixture()
+    f.categories.push({ id: 'trip', groupId: 'g', name: 'Trip', hidden: false, reserve: true, target: 7000 })
+    const { target } = spendingCurve(f, today)
+    expect(target).toHaveLength(30)
+    expect(target[0]).toBe(1667)
+    expect(target[14]).toBe(25000)
+    expect(target[29]).toBe(50000)
+  })
+
+  it('has no target line without targets', () => {
+    const f = fixture()
+    for (const c of f.categories) delete c.target
+    expect(spendingCurve(f, today).target).toEqual([])
+  })
+
   it('has no usual line without history', () => {
     expect(spendingCurve(fixture(), today).usual).toEqual([])
   })

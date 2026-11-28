@@ -23,7 +23,8 @@ Early skeleton. Working today:
   (uncategorized transactions, overspent categories, unfunded targets,
   accounts that do not match the bank), the last bank sync with a Sync now
   button, a chart of the month's spending adding up day by day against the
-  usual, spending by group, income against spending for the last six months,
+  usual and a straight line to the month's target (the category targets
+  added up), spending by group, income against spending for the last six months,
   and the latest transactions.
 - Budget page: month navigation, To Budget, per-category assigned / activity /
   available with editable assignments. Autosaves to the file. Clicking a
