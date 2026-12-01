@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReport, monthRange } from './reports'
+import { buildReport, monthRange, uncoveredByMonth } from './reports'
 import { emptyBudget, INCOME_CATEGORY_ID, type BudgetFile, type Transaction } from './types'
 
 function fixture(): BudgetFile {
@@ -34,6 +34,22 @@ const txn = (p: Partial<Transaction> & Pick<Transaction, 'date' | 'amount'>): Tr
 describe('monthRange', () => {
   it('produces consecutive months ending at the given one', () => {
     expect(monthRange('2026-02', 3)).toEqual(['2025-12', '2026-01', '2026-02'])
+  })
+})
+
+describe('uncoveredByMonth', () => {
+  it('adds up overspending left in each month, cash and credit, without carrying it forward', () => {
+    const f = fixture()
+    f.transactions.push(
+      txn({ date: '2026-01-01', amount: 500000, categoryId: INCOME_CATEGORY_ID }),
+      txn({ date: '2026-01-05', amount: -15000, categoryId: 'food' }),
+      txn({ date: '2026-01-07', amount: -20000, categoryId: 'rent', accountId: 'visa' }),
+    )
+    f.assigned['2026-01'] = { food: 10000 }
+    expect(uncoveredByMonth(f, ['2025-12', '2026-01', '2026-02'])).toEqual([0, 25000, 0])
+
+    f.assigned['2026-01'] = { food: 15000, rent: 20000 }
+    expect(uncoveredByMonth(f, ['2026-01'])).toEqual([0])
   })
 })
 

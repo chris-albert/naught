@@ -1,3 +1,4 @@
+import { computeMonth } from './budgetMath'
 import { addMonths, monthOf } from './dates'
 import { isUncategorized, linesOf } from './splits'
 import { INCOME_CATEGORY_ID, type BudgetFile, type Category, type CategoryGroup, type Cents, type MonthKey } from './types'
@@ -179,6 +180,19 @@ export function buildReport(file: BudgetFile, months: MonthKey[], throughDay = 3
     savingsRate: avgIncome > 0 ? (avgIncome - avgLiving) / avgIncome : null,
     movers,
   }
+}
+
+/**
+ * Overspending left uncovered at the end of each month: the sum of every
+ * category's negative available, as a positive amount. It does not carry
+ * forward, so each month stands on its own.
+ */
+export function uncoveredByMonth(file: BudgetFile, months: MonthKey[]): Cents[] {
+  return months.map((m) => {
+    let total = 0
+    for (const g of computeMonth(file, m).groups) for (const r of g.rows) if (r.available < 0) total -= r.available
+    return total
+  })
 }
 
 function sum(xs: number[]): number {

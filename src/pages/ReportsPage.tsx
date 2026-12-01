@@ -8,7 +8,7 @@ import { ReportsNav } from '../components/ReportsNav'
 import { currentMonth, formatMonth } from '../model/dates'
 import { targetAdherence } from '../model/insights'
 import { formatCents } from '../model/money'
-import { buildReport, monthRange, type CategoryReport, type GroupReport, type MonthSummary } from '../model/reports'
+import { buildReport, monthRange, uncoveredByMonth, type CategoryReport, type GroupReport, type MonthSummary } from '../model/reports'
 import { trendPath, type TrendScope } from '../model/trend'
 import type { Cents } from '../model/types'
 import { useBudget } from '../store/budgetStore'
@@ -27,6 +27,8 @@ export function ReportsPage() {
   const today = new Date().getDate()
   const report = useMemo(() => buildReport(file, months, today), [file, months, today])
   const targets = useMemo(() => targetAdherence(file, months), [file, months])
+  const uncovered = useMemo(() => uncoveredByMonth(file, months), [file, months])
+  const uncoveredNow = uncovered[uncovered.length - 1]
   const vsTargets = targets.totals.actual - targets.totals.target
   const groups = useMemo(() => (includeReserves ? report.groups : withoutReserves(report.groups)), [report, includeReserves])
   const summaries = useMemo(() => (includeReserves ? report.summaries : ignoringReserves(report.summaries)), [report, includeReserves])
@@ -90,6 +92,10 @@ export function ReportsPage() {
           <div className="stat">
             <span className="muted">Uncategorized this month</span>
             <strong className={last.uncategorized ? 'warn-text' : ''}>{last.uncategorized}</strong>
+          </div>
+          <div className="stat" title="Overspent categories this month that have not been covered yet">
+            <span className="muted">Uncovered this month</span>
+            <strong className={uncoveredNow ? 'warn-text' : ''}>{formatCents(uncoveredNow)}</strong>
           </div>
         </div>
 
@@ -210,6 +216,13 @@ export function ReportsPage() {
                 />
               </>
             )}
+            <SummaryRow
+              label="Uncovered"
+              info="Overspending left in categories at the end of the month: every negative balance added up. It does not roll over. The part paid in cash came out of the next month's To Budget; the part paid on a credit card became card debt with no money set aside for it. Cover it by assigning more to the category in that month."
+              values={uncovered}
+              signed
+              overIsBad
+            />
             <SummaryRow
               label="Cumulative net"
               info="A running total of each month's net, starting from zero at the first month shown. Going up means you are ending more months ahead than behind over this range."
