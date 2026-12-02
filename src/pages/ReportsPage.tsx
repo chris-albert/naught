@@ -8,7 +8,7 @@ import { ReportsNav } from '../components/ReportsNav'
 import { currentMonth, formatMonth } from '../model/dates'
 import { targetAdherence } from '../model/insights'
 import { formatCents } from '../model/money'
-import { buildReport, monthRange, uncoveredByMonth, type CategoryReport, type GroupReport, type MonthSummary } from '../model/reports'
+import { buildReport, monthRange, uncoveredByMonth, unfundedCardDebtByMonth, type CategoryReport, type GroupReport, type MonthSummary } from '../model/reports'
 import { trendPath, type TrendScope } from '../model/trend'
 import type { Cents } from '../model/types'
 import { useBudget } from '../store/budgetStore'
@@ -28,7 +28,8 @@ export function ReportsPage() {
   const report = useMemo(() => buildReport(file, months, today), [file, months, today])
   const targets = useMemo(() => targetAdherence(file, months), [file, months])
   const uncovered = useMemo(() => uncoveredByMonth(file, months), [file, months])
-  const uncoveredNow = uncovered[uncovered.length - 1]
+  const unfundedCardDebt = useMemo(() => unfundedCardDebtByMonth(file, months), [file, months])
+  const uncoveredNow =uncovered[uncovered.length - 1]
   const vsTargets = targets.totals.actual - targets.totals.target
   const groups = useMemo(() => (includeReserves ? report.groups : withoutReserves(report.groups)), [report, includeReserves])
   const summaries = useMemo(() => (includeReserves ? report.summaries : ignoringReserves(report.summaries)), [report, includeReserves])
@@ -222,6 +223,14 @@ export function ReportsPage() {
               values={uncovered}
               signed
               overIsBad
+            />
+            <SummaryRow
+              label="Unfunded card debt"
+              info="What your credit cards owed at the end of the month beyond the money in their payment categories. It builds up from a card's starting balance, card overspending that was never covered, and uncategorized card transactions. It does not reset: it stays until you assign money to the card's payment category."
+              values={unfundedCardDebt}
+              signed
+              overIsBad
+              noTotals
             />
             <SummaryRow
               label="Cumulative net"

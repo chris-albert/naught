@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReport, monthRange, uncoveredByMonth } from './reports'
+import { buildReport, monthRange, uncoveredByMonth, unfundedCardDebtByMonth } from './reports'
 import { emptyBudget, INCOME_CATEGORY_ID, type BudgetFile, type Transaction } from './types'
 
 function fixture(): BudgetFile {
@@ -61,6 +61,26 @@ describe('uncoveredByMonth', () => {
       txn({ date: '2026-01-10', amount: 30000, accountId: 'visa', transferAccountId: 'chk' }),
     )
     expect(uncoveredByMonth(f, ['2026-01'])).toEqual([0])
+  })
+})
+
+describe('unfundedCardDebtByMonth', () => {
+  it('is what cards owe beyond their payment categories, and stays until money is assigned', () => {
+    const f = fixture()
+    f.transactions.push(
+      txn({ date: '2026-01-01', amount: 500000, categoryId: INCOME_CATEGORY_ID }),
+      txn({ date: '2026-01-02', amount: -30000, categoryId: INCOME_CATEGORY_ID, payee: 'Starting Balance', accountId: 'visa' }),
+      txn({ date: '2026-01-05', amount: -10000, categoryId: 'food', accountId: 'visa' }), // funded
+      txn({ date: '2026-01-07', amount: -20000, categoryId: 'rent', accountId: 'visa' }), // overspent on the card
+      txn({ date: '2026-02-10', amount: -15000, transferAccountId: 'visa' }),
+      txn({ date: '2026-02-10', amount: 15000, accountId: 'visa', transferAccountId: 'chk' }),
+    )
+    f.assigned['2026-01'] = { food: 10000 }
+    // Jan: owes 600, 100 set aside. Feb: paid 150 against 100 set aside, owes 450 with nothing behind it.
+    expect(unfundedCardDebtByMonth(f, ['2025-12', '2026-01', '2026-02', '2026-03'])).toEqual([0, 50000, 45000, 45000])
+
+    f.assigned['2026-03'] = { pay: 45000 }
+    expect(unfundedCardDebtByMonth(f, ['2026-03'])).toEqual([0])
   })
 })
 

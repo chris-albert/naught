@@ -199,6 +199,30 @@ export function uncoveredByMonth(file: BudgetFile, months: MonthKey[]): Cents[] 
   })
 }
 
+/**
+ * Credit card debt with no money set aside for it at the end of each month:
+ * what the cards owe beyond what their payment categories hold. Unlike
+ * uncovered overspending it is a standing balance, so it stays until money is
+ * assigned to the payment category.
+ */
+export function unfundedCardDebtByMonth(file: BudgetFile, months: MonthKey[]): Cents[] {
+  const cards = file.accounts.filter((a) => a.onBudget && a.type === 'credit' && a.paymentCategoryId)
+  const cardIds = new Set(cards.map((a) => a.id))
+  return months.map((m) => {
+    const balance = new Map<string, Cents>()
+    for (const t of file.transactions) {
+      if (cardIds.has(t.accountId) && monthOf(t.date) <= m) balance.set(t.accountId, (balance.get(t.accountId) ?? 0) + t.amount)
+    }
+    const owed = new Map<string, Cents>() // payment category id -> owed on its cards
+    for (const a of cards) owed.set(a.paymentCategoryId!, (owed.get(a.paymentCategoryId!) ?? 0) - (balance.get(a.id) ?? 0))
+    let total = 0
+    for (const g of computeMonth(file, m).groups) {
+      for (const r of g.rows) total += Math.max(0, (owed.get(r.category.id) ?? 0) - Math.max(0, r.available))
+    }
+    return total
+  })
+}
+
 function sum(xs: number[]): number {
   let t = 0
   for (const x of xs) t += x

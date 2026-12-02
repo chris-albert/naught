@@ -63,7 +63,8 @@ Early skeleton. Working today:
 - Reports: income vs living spending chart with a cumulative net line,
   average monthly figures, savings rate, biggest category swings, and a
   month-by-month grid of every group and category. An "Uncovered" row shows
-  the overspending each month ended with. Categories can be flagged
+  the overspending each month ended with, and an "Unfunded card debt" row
+  what the credit cards owed beyond their payment categories. Categories can be flagged
   as reserves (vacation fund, buffer, investments): assigning to a reserve is
   "set aside" in that month and spending from it later is a draw that does
   not count against the later month. Money arriving directly in a category
