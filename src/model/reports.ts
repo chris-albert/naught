@@ -185,12 +185,16 @@ export function buildReport(file: BudgetFile, months: MonthKey[], throughDay = 3
 /**
  * Overspending left uncovered at the end of each month: the sum of every
  * category's negative available, as a positive amount. It does not carry
- * forward, so each month stands on its own.
+ * forward, so each month stands on its own. Credit card payment categories
+ * are left out: one goes negative when the card is paid more than was set
+ * aside for it, which is paying down debt, not new overspending.
  */
 export function uncoveredByMonth(file: BudgetFile, months: MonthKey[]): Cents[] {
+  const paymentCategoryIds = new Set(file.accounts.map((a) => a.paymentCategoryId).filter(Boolean))
   return months.map((m) => {
     let total = 0
-    for (const g of computeMonth(file, m).groups) for (const r of g.rows) if (r.available < 0) total -= r.available
+    for (const g of computeMonth(file, m).groups)
+      for (const r of g.rows) if (r.available < 0 && !paymentCategoryIds.has(r.category.id)) total -= r.available
     return total
   })
 }

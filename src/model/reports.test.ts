@@ -51,6 +51,17 @@ describe('uncoveredByMonth', () => {
     f.assigned['2026-01'] = { food: 15000, rent: 20000 }
     expect(uncoveredByMonth(f, ['2026-01'])).toEqual([0])
   })
+
+  it('leaves out a card payment category that went negative from paying the card more than was set aside', () => {
+    const f = fixture()
+    f.transactions.push(
+      txn({ date: '2026-01-01', amount: 500000, categoryId: INCOME_CATEGORY_ID }),
+      txn({ date: '2026-01-02', amount: -30000, categoryId: INCOME_CATEGORY_ID, payee: 'Starting Balance', accountId: 'visa' }),
+      txn({ date: '2026-01-10', amount: -30000, transferAccountId: 'visa' }),
+      txn({ date: '2026-01-10', amount: 30000, accountId: 'visa', transferAccountId: 'chk' }),
+    )
+    expect(uncoveredByMonth(f, ['2026-01'])).toEqual([0])
+  })
 })
 
 describe('buildReport', () => {

@@ -218,7 +218,7 @@ export function ReportsPage() {
             )}
             <SummaryRow
               label="Uncovered"
-              info="Overspending left in categories at the end of the month: every negative balance added up. It does not roll over. The part paid in cash came out of the next month's To Budget; the part paid on a credit card became card debt with no money set aside for it. Cover it by assigning more to the category in that month."
+              info="Overspending left in categories at the end of the month: every negative balance added up, credit card payment categories aside. It does not roll over. The part paid in cash came out of the next month's To Budget; the part paid on a credit card became card debt with no money set aside for it. Cover it by assigning more to the category in that month."
               values={uncovered}
               signed
               overIsBad
