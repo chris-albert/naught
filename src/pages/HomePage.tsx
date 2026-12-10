@@ -8,7 +8,7 @@ import { buildHome, spendingCurve, type Home, type SpendingCurve as Curve } from
 import { topPayees, upcomingCharges, type PayeeTotal, type UpcomingCharge } from '../model/insights'
 import { formatCents } from '../model/money'
 import { buildMonthReview, type Pace } from '../model/monthReview'
-import { buildReport, monthRange } from '../model/reports'
+import { buildReport, burnRate, monthRange } from '../model/reports'
 import { isSplit } from '../model/splits'
 import { trendPath } from '../model/trend'
 import { INCOME_CATEGORY_ID, type BudgetFile, type Transaction } from '../model/types'
@@ -40,6 +40,7 @@ export function HomePage() {
   const day = Number(today.slice(8))
   const curve = useMemo(() => spendingCurve(file, today), [file, today])
   const recentMonths = useMemo(() => buildReport(file, monthRange(home.month, RECENT_MONTHS), day).summaries, [file, home.month, day])
+  const burn = burnRate(recentMonths)
   const upcoming = useMemo(() => upcomingCharges(file, today, UPCOMING_DAYS), [file, today])
   const payees = useMemo(() => topPayees(file, [home.month], INSIGHT_ROWS), [file, home.month])
 
@@ -80,6 +81,13 @@ export function HomePage() {
           <Link to="/app/reports/month" className="stat">
             <span className="muted">Income</span>
             <strong>{formatCents(review.income.value)}</strong>
+          </Link>
+          <Link to="/app/reports" className="stat">
+            <span className="muted">Burn rate · {RECENT_MONTHS} months</span>
+            <strong className={burn !== null && burn > 1 ? 'neg' : ''}>{burn === null ? '—' : `${Math.round(burn * 100)}%`}</strong>
+            <Delta label="spent of income">
+              {formatCents(recentMonths.reduce((t, s) => t + s.living, 0))} / {formatCents(recentMonths.reduce((t, s) => t + s.income, 0))}
+            </Delta>
           </Link>
           <Link to="/app/reports/net-worth" className="stat">
             <span className="muted">Net worth</span>
