@@ -4,6 +4,7 @@ const TABS: [string, string][] = [
   ['/app/settings/accounts', 'Accounts'],
   ['/app/settings/rules', 'Payee rules'],
   ['/app/settings/ai', 'AI'],
+  ['/app/settings/display', 'Display'],
   ['/app/settings/file', 'File'],
 ]
 

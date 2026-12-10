@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { applyBackground, hideBackground } from './background'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Sidebar } from './components/Sidebar'
 import { sampleBudget } from './demo/sampleBudget'
@@ -9,6 +10,7 @@ import { AccountsPage } from './pages/AccountsPage'
 import { AiPage } from './pages/AiPage'
 import { AskPage } from './pages/AskPage'
 import { BudgetPage } from './pages/BudgetPage'
+import { DisplayPage } from './pages/DisplayPage'
 import { FilePage } from './pages/FilePage'
 import { HomePage } from './pages/HomePage'
 import { InsightsPage } from './pages/InsightsPage'
@@ -61,6 +63,12 @@ function BudgetApp() {
   // On narrow screens the sidebar is a drawer; close it after navigating.
   const location = useLocation()
   useEffect(() => setNavOpen(false), [location])
+
+  // The background picture belongs to the app only, not the landing or legal pages.
+  useEffect(() => {
+    void applyBackground()
+    return hideBackground
+  }, [])
 
   // On startup, reopen the last file if the browser still lets us.
   useEffect(() => {
@@ -164,6 +172,7 @@ function BudgetApp() {
           <Route path="settings/accounts" element={<AccountsPage />} />
           <Route path="settings/rules" element={<PayeeRulesPage />} />
           <Route path="settings/ai" element={<AiPage />} />
+          <Route path="settings/display" element={<DisplayPage />} />
           <Route path="settings/file" element={<FilePage />} />
           <Route path="settings/versions" element={<Navigate to="/app/settings/file" replace />} />
           <Route path="import" element={<Navigate to="/app/settings/file" replace />} />
