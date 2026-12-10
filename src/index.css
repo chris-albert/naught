@@ -510,7 +510,7 @@ dialog.confirm::backdrop { background: rgba(10, 14, 20, 0.5); backdrop-filter: b
 
 .slideover {
   flex: none; width: 340px; overflow: auto; margin-bottom: 24px; padding: 18px 20px;
-  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg);
   animation: slide-in 0.18s ease;
 }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
@@ -773,6 +773,7 @@ kbd { font: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid var(--
   /* the category panel becomes a bottom sheet instead of a side column */
   .slideover {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; width: auto; max-height: 80dvh; margin: 0;
+    background: var(--panel); /* it covers the page here, so it stays solid */
     border-radius: 16px 16px 0 0; padding-bottom: max(18px, env(safe-area-inset-bottom)); animation: sheet-in 0.2s ease;
   }
   @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
