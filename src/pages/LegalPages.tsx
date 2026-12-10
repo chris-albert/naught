@@ -103,7 +103,7 @@ export function PrivacyPage() {
         <li>the Google access token and the sign-in cookie described above</li>
         <li>your SimpleFIN credentials, if you connected a bank</li>
         <li>your light or dark theme preference</li>
-        <li>your background image, if you chose one</li>
+        <li>your background image and panel opacity, if you set them</li>
       </ul>
       <p>Clearing the site's data in your browser removes all of it. Naught sets no analytics or tracking cookies.</p>
 

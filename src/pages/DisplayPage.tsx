@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { clearBackground, getBackground, setBackground } from '../background'
+import { MIN_OPACITY, clearBackground, getBackground, getOpacity, setBackground, setOpacity } from '../background'
 import { SettingsNav } from '../components/SettingsNav'
 
 /** Settings → Display: how the app looks in this browser. */
 export function DisplayPage() {
   const [hasImage, setHasImage] = useState<boolean | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
+  const [opacity, setOpacityState] = useState(getOpacity)
 
   useEffect(() => {
     getBackground().then((image) => setHasImage(!!image))
@@ -50,6 +51,26 @@ export function DisplayPage() {
             )}
           </p>
           {error && <p className="small neg">{error}</p>}
+        </section>
+        <section className="card">
+          <h3>Panel opacity</h3>
+          <p className="muted">How solid the cards, tables and sidebar are. Lower it to let the background show through.</p>
+          <p style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <input
+              type="range"
+              aria-label="Panel opacity"
+              min={MIN_OPACITY}
+              max={100}
+              step={5}
+              value={opacity}
+              onChange={(e) => {
+                const percent = Number(e.target.value)
+                setOpacity(percent)
+                setOpacityState(percent)
+              }}
+            />
+            <span>{opacity}%</span>
+          </p>
         </section>
       </div>
     </>
