@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReport, monthRange, uncoveredByMonth, unfundedCardDebtByMonth } from './reports'
+import { buildReport, burnRate, monthRange, uncoveredByMonth, unfundedCardDebtByMonth } from './reports'
 import { emptyBudget, INCOME_CATEGORY_ID, type BudgetFile, type Transaction } from './types'
 
 function fixture(): BudgetFile {
@@ -111,6 +111,8 @@ describe('buildReport', () => {
       uncategorized: 1,
     })
     expect(r.savingsRate).toBeCloseTo(0.684)
+    expect(burnRate(r.summaries)).toBeCloseTo(0.316)
+    expect(burnRate(buildReport(f, ['2025-01']).summaries)).toBeNull()
   })
 
   it('puts a vacation in the month it was funded, not the month it was taken', () => {

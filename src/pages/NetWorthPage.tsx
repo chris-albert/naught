@@ -6,7 +6,7 @@ import { addMonths, currentMonth, shortMonth } from '../model/dates'
 import { sinceFirstActivity } from '../model/ledger'
 import { formatCents } from '../model/money'
 import { netWorthHistory, type AccountHistory } from '../model/netWorth'
-import { monthRange } from '../model/reports'
+import { buildReport, burnRate, monthRange } from '../model/reports'
 import type { Cents } from '../model/types'
 import { useBudget } from '../store/budgetStore'
 
@@ -23,6 +23,7 @@ export function NetWorthPage() {
     return sinceFirstActivity(file, monthRange(now, n))
   }, [file, count, firstMonth, now])
   const history = useMemo(() => netWorthHistory(file, months), [file, months])
+  const burn = useMemo(() => burnRate(buildReport(file, months).summaries), [file, months])
   const last = history.summaries[history.summaries.length - 1]
   const onBudget = history.accounts.filter((a) => a.account.onBudget)
   const offBudget = history.accounts.filter((a) => !a.account.onBudget)
@@ -50,6 +51,10 @@ export function NetWorthPage() {
           <Stat label="Change last month" value={history.changeLastMonth} signed />
           <Stat label="Assets" value={last.assets} />
           <Stat label="Debts" value={last.debts} />
+          <div className="stat">
+            <span className="muted">Burn rate · {months.length} months</span>
+            <strong className={burn !== null && burn > 1 ? 'neg' : ''}>{burn === null ? '—' : `${Math.round(burn * 100)}%`}</strong>
+          </div>
         </div>
 
         <section className="card">

@@ -183,6 +183,16 @@ export function buildReport(file: BudgetFile, months: MonthKey[], throughDay = 3
 }
 
 /**
+ * Living spending as a share of income over `summaries`, both added up across
+ * the months: 1 is spending exactly what came in, above 1 is spending more.
+ * The other side of the savings rate. Null without income.
+ */
+export function burnRate(summaries: MonthSummary[]): number | null {
+  const income = sum(summaries.map((s) => s.income))
+  return income > 0 ? sum(summaries.map((s) => s.living)) / income : null
+}
+
+/**
  * Overspending left uncovered at the end of each month: the sum of every
  * category's negative available, as a positive amount. It does not carry
  * forward, so each month stands on its own. Credit card payment categories
