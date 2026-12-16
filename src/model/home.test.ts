@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildHome, spendingCurve } from './home'
+import { buildHome, hasSpending, spendingCurve } from './home'
 import { INCOME_CATEGORY_ID, emptyBudget, type BudgetFile, type Transaction } from './types'
 
 const txn = (p: Partial<Transaction> & Pick<Transaction, 'date' | 'amount'>): Transaction => ({
@@ -151,5 +151,53 @@ describe('spendingCurve', () => {
 
   it('has no usual line without history', () => {
     expect(spendingCurve(fixture(), today).usual).toEqual([])
+  })
+
+  describe('scoped', () => {
+    const scoped = () => {
+      const f = fixture()
+      f.categoryGroups.push({ id: 'h', name: 'Home', hidden: false })
+      f.categories.push({ id: 'trip', groupId: 'h', name: 'Trip', hidden: false, reserve: true, target: 3000 })
+      f.transactions.push(
+        txn({ date: '2026-07-02', amount: -2000, categoryId: 'food', payee: 'Deli' }),
+        txn({ date: '2026-08-01', amount: -1000, categoryId: 'fun', payee: 'Cinema' }),
+        txn({ date: '2026-09-01', amount: -300, categoryId: 'food', payee: 'Deli' }),
+        txn({ date: '2026-09-03', amount: -500, categoryId: 'fun', payee: 'Deli' }),
+        txn({ date: '2026-09-04', amount: -700, categoryId: 'trip', payee: 'Airline' }),
+      )
+      return f
+    }
+
+    it('counts one category against its own target, quiet months averaging in as zero', () => {
+      const { actual, usual, target } = spendingCurve(scoped(), today, { kind: 'category', id: 'food' })
+      expect(actual).toEqual([300, 300, 300, 300])
+      expect(usual.slice(0, 3)).toEqual([0, 1000, 1000]) // July's 2000 over July and August
+      expect(target[29]).toBe(40000)
+    })
+
+    it('counts every category of a group against its visible targets', () => {
+      const { actual, usual, target } = spendingCurve(scoped(), today, { kind: 'group', id: 'g' })
+      expect(actual).toEqual([300, 300, 800, 800])
+      expect(usual.slice(0, 3)).toEqual([500, 1500, 1500])
+      expect(target[29]).toBe(50000)
+    })
+
+    it('counts a reserve category when asked for it', () => {
+      const { actual, usual, target } = spendingCurve(scoped(), today, { kind: 'category', id: 'trip' })
+      expect(actual).toEqual([0, 0, 0, 700])
+      expect(usual).toEqual([])
+      expect(target[29]).toBe(3000)
+    })
+
+    it('counts a payee across categories, with no target', () => {
+      const { actual, target } = spendingCurve(scoped(), today, { kind: 'payee', name: 'Deli' })
+      expect(actual).toEqual([300, 300, 800, 800])
+      expect(target).toEqual([])
+    })
+
+    it('has nothing to draw for a category without spending', () => {
+      expect(hasSpending(spendingCurve(scoped(), today, { kind: 'category', id: 'old' }))).toBe(false)
+      expect(hasSpending(spendingCurve(scoped(), today, { kind: 'category', id: 'food' }))).toBe(true)
+    })
   })
 })

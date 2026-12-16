@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { SpendingCurve } from '../components/SpendingCurve'
 import { TrendBars } from '../components/TrendBars'
-import { currentMonth } from '../model/dates'
+import { currentDate, currentMonth, formatMonth } from '../model/dates'
+import { hasSpending, spendingCurve } from '../model/home'
 import { formatCents } from '../model/money'
 import { monthRange } from '../model/reports'
 import { buildTrend, scopeFromParams, trendPath, type TrendRow } from '../model/trend'
@@ -27,6 +29,11 @@ export function TrendPage() {
     const s = scopeFromParams(params)
     return s ? buildTrend(file, months, s) : null
   }, [file, months, params])
+  const today = currentDate()
+  const curve = useMemo(() => {
+    const s = scopeFromParams(params)
+    return s ? spendingCurve(file, today, s) : null
+  }, [file, today, params])
 
   if (!scope || !trend) return <Missing />
   if (trend.name === null) return <Missing what={scope.kind} />
@@ -91,6 +98,13 @@ export function TrendPage() {
           <h3>Spending by month</h3>
           <TrendBars months={months} values={trend.byMonth} average={trend.average} target={category?.target} />
         </section>
+
+        {curve && hasSpending(curve) && (
+          <section className="card">
+            <h3>This month day by day</h3>
+            <SpendingCurve curve={curve} monthLabel={formatMonth(currentMonth()).slice(0, 3)} />
+          </section>
+        )}
 
         {trend.rows.length > 0 && (
           <table className="grid report">

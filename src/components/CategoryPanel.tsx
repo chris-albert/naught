@@ -10,6 +10,7 @@ import { trendPath } from '../model/trend'
 import type { BudgetFile, Cents, MonthKey } from '../model/types'
 import { useBudget } from '../store/budgetStore'
 import { NameInput } from './NameInput'
+import { PanelCurve } from './PanelCurve'
 import { PanelTransactions } from './PanelTransactions'
 import { PanelTrend } from './PanelTrend'
 import { Picker } from './Picker'
@@ -203,6 +204,8 @@ export function CategoryPanel({
           </>
         )}
       </section>
+
+      {trend && <PanelCurve file={file} month={month} kind="category" id={category.id} />}
 
       {trend && trend.total !== 0 && (
         <section>

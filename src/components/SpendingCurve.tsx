@@ -4,12 +4,22 @@ import { formatCents } from '../model/money'
 import { ChartTooltip, TipRow } from './ChartTooltip'
 import { compact, niceTicks } from './MonthlyBars'
 
-const W = 900
-const H = 220
 const PAD = { top: 12, right: 16, bottom: 28, left: 56 }
 
-/** Living spending adding up through the month as a line that stops at today, over a dashed line of how it usually adds up and a straight line to the month's target. */
-export function SpendingCurve({ curve, monthLabel }: { curve: Curve; /** "Nov", for the day labels. */ monthLabel: string }) {
+/** Spending adding up through the month as a line that stops at today, over a dashed line of how it usually adds up and a straight line to the month's target. */
+export function SpendingCurve({
+  curve,
+  monthLabel,
+  width: W = 900,
+  height: H = 220,
+}: {
+  curve: Curve
+  /** "Nov", for the day labels. */
+  monthLabel: string
+  /** viewBox size: smaller for a chart that sits in a narrow column, so its text is not scaled down. */
+  width?: number
+  height?: number
+}) {
   const [hover, setHover] = useState<number | null>(null)
   const { actual, usual, target } = curve
   const days = Math.max(actual.length, usual.length, target.length)
@@ -30,7 +40,7 @@ export function SpendingCurve({ curve, monthLabel }: { curve: Curve; /** "Nov", 
   return (
     <div className="chart">
       <div className="chart-plot">
-        <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" role="img" aria-label="Living spending through the month against the usual">
+        <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" role="img" aria-label="Spending through the month against the usual">
           {niceTicks(hi, 4).map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="chart-grid" />
