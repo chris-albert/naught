@@ -10,6 +10,7 @@ import { CREDIT_CARD_PAYMENTS_GROUP, type BudgetFile, type Cents, type MonthKey 
 import { useBudget } from '../store/budgetStore'
 import { targetShortfall } from './CategoryPanel'
 import { NameInput } from './NameInput'
+import { PanelCurve } from './PanelCurve'
 import { PanelTransactions } from './PanelTransactions'
 import { PanelTrend } from './PanelTrend'
 
@@ -171,6 +172,8 @@ export function GroupPanel({
           </ul>
         )}
       </section>
+
+      {trend && <PanelCurve file={file} month={month} kind="group" id={group.id} />}
 
       {trend && trend.total !== 0 && (
         <section>

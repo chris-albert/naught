@@ -71,7 +71,8 @@ Early skeleton. Working today:
   counts as income; transfers between your own accounts are ignored. Any
   group, category or payee opens a drill-down page (from the arrow on its
   report row, or "Spending over time" in the category panel) with its monthly
-  bars, a breakdown by category or payee, and the transactions behind them.
+  bars, this month's spending day by day against the usual and the target, a
+  breakdown by category or payee, and the transactions behind them.
   Tabs above the overview open more views: This month (the month's figures
   against last month and the average, the pace living spending is on, budget
   vs actual, usual spending not seen yet, largest transactions), Trends
