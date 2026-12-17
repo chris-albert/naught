@@ -22,7 +22,9 @@ export function AccountPage() {
   const [days, setDays] = useState(90)
   const today = currentDate()
   const account = id ? file.accounts.find((a) => a.id === id) : undefined
-  const inScope = account ? file.transactions.filter((t) => t.accountId === account.id) : file.transactions
+  // "All accounts" means the open ones; a closed account's rows are on its own page.
+  const closedIds = new Set(file.accounts.filter((a) => a.closed).map((a) => a.id))
+  const inScope = file.transactions.filter((t) => (account ? t.accountId === account.id : !closedIds.has(t.accountId)))
   const uncategorized = inScope.filter(isUncategorized)
   // Rows categorized while the filter is on stay visible until the filter is
   // left, so you can see what you just did and the rule prompt has a row to sit under.
