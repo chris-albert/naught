@@ -61,23 +61,41 @@ describe('setTransfer', () => {
     expect(on(out, 'sav')).toHaveLength(2)
   })
 
-  it('clearing a transfer leaves the other side behind, uncategorized', () => {
+  it('clearing a transfer removes the other side it created', () => {
     const file = fixture()
     file.transactions.push(txn({ id: 'a', date: '2026-10-01', amount: -10000 }))
     let out = setTransfer(file, 'a', 'sav')
     out = setTransfer(out, 'a', null)
     expect(out.transactions.find((t) => t.id === 'a')!).toMatchObject({ payee: 'Transfer: Savings', transferAccountId: null })
-    expect(on(out, 'sav')).toHaveLength(1)
-    expect(on(out, 'sav')[0]).toMatchObject({ amount: 10000, categoryId: null, transferAccountId: null })
+    expect(on(out, 'sav')).toHaveLength(0)
   })
 
-  it('switching the target unlinks the old other side and links a new one', () => {
+  it('correcting the target leaves no stray row on the first account', () => {
     const file = fixture()
-    file.transactions.push(txn({ id: 'a', date: '2026-10-01', amount: -10000 }))
-    const out = setTransfer(setTransfer(file, 'a', 'sav'), 'a', 'visa')
-    expect(on(out, 'sav')[0].transferAccountId).toBeNull()
+    file.transactions.push(
+      txn({ id: 'out', date: '2026-12-10', amount: -1000000, importId: 'sfin:1' }),
+      txn({ id: 'in', date: '2026-12-10', amount: 1000000, accountId: 'sav', importId: 'sfin:2' }),
+    )
+    const out = setTransfer(setTransfer(file, 'in', 'visa'), 'in', 'chk')
+    expect(on(out, 'visa')).toHaveLength(0)
+    expect(out.transactions).toHaveLength(2)
+    expect(out.transactions.find((t) => t.id === 'in')!.transferAccountId).toBe('chk')
+    expect(out.transactions.find((t) => t.id === 'out')!.transferAccountId).toBe('sav')
+  })
+
+  it.each([
+    ['matched to a bank row', { importId: 'sfin:1' }],
+    ['cleared', { cleared: 'cleared' as const }],
+    ['too far away in date to be sure of', { date: '2026-08-01' }],
+  ])('keeps the other side, unlinked, when it is %s', (_, patch) => {
+    const file = fixture()
+    file.transactions.push(
+      txn({ id: 'a', date: '2026-10-01', amount: -10000, transferAccountId: 'sav' }),
+      txn({ id: 'b', date: '2026-10-01', amount: 10000, accountId: 'sav', cleared: 'uncleared', transferAccountId: 'chk', ...patch }),
+    )
+    const out = setTransfer(file, 'a', 'visa')
+    expect(out.transactions.find((t) => t.id === 'b')!).toMatchObject({ categoryId: null, transferAccountId: null })
     expect(on(out, 'visa')).toHaveLength(1)
-    expect(out.transactions.find((t) => t.id === 'a')!).toMatchObject({ payee: 'Transfer: Visa', transferAccountId: 'visa' })
   })
 
   it('ignores a transfer to the same account and leaves the file untouched', () => {
