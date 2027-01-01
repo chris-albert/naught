@@ -214,7 +214,7 @@ export function financeTools(file: BudgetFile, today: string): FinanceTool[] {
             ),
           )
         }
-        out.push('', `Budget: ${$(r.budget.assigned)} assigned, ${$(r.budget.spent)} spent, ${$(r.budget.setAside)} set aside in reserves.`)
+        out.push('', `Budget: ${$(r.budget.assigned)} assigned, ${$(r.budget.spent)} spent, ${$(r.budget.setAside)} set aside.`)
         if (r.budget.overspent.length) out.push(`Overspent: ${r.budget.overspent.map((b) => `${b.category.name} (${$(b.available)} available)`).join(', ')}`)
         if (r.missing.length) out.push(`Usual spending not seen yet: ${r.missing.map((x) => `${x.category.name} (usually ${$(x.usual)} by now)`).join(', ')}`)
         if (r.largest.length) {

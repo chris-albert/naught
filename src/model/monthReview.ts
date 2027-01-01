@@ -74,7 +74,7 @@ export interface MonthReview {
   net: Headline
   savingsRate: RateHeadline
   pace: Pace | null
-  /** Assigned and spent cover the living categories; what was assigned to reserves is `setAside`. */
+  /** Assigned and spent cover the living categories; `setAside` is the month's set aside headline, what went into reserves. */
   budget: { assigned: Cents; spent: Cents; setAside: Cents; overspent: BudgetRow[] }
   missing: MissingUsual[]
   largest: Transaction[]
@@ -222,7 +222,7 @@ export function buildMonthReview(file: BudgetFile, month: MonthKey, today: strin
     budget: {
       assigned: sum(livingRows.map((r) => r.assigned)),
       spent: sum(livingRows.map((r) => (r.activity < 0 ? -r.activity : 0))),
-      setAside: sum(rows.filter((r) => r.category.reserve).map((r) => r.assigned)),
+      setAside: last.setAside,
       overspent,
     },
     missing,
