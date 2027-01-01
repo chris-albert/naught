@@ -74,7 +74,8 @@ export interface MonthReview {
   net: Headline
   savingsRate: RateHeadline
   pace: Pace | null
-  budget: { assigned: Cents; spent: Cents; overspent: BudgetRow[] }
+  /** Assigned and spent cover the living categories; what was assigned to reserves is `setAside`. */
+  budget: { assigned: Cents; spent: Cents; setAside: Cents; overspent: BudgetRow[] }
   missing: MissingUsual[]
   largest: Transaction[]
 }
@@ -201,6 +202,7 @@ export function buildMonthReview(file: BudgetFile, month: MonthKey, today: strin
   }
   missing.sort((a, b) => b.usual - a.usual)
 
+  const livingRows = rows.filter((r) => !r.category.reserve)
   const overspent = rows.filter((r) => r.available < 0).sort((a, b) => a.available - b.available)
 
   const largest = thisMonth.sort((a, b) => a.amount - b.amount).slice(0, 5)
@@ -218,8 +220,9 @@ export function buildMonthReview(file: BudgetFile, month: MonthKey, today: strin
     savingsRate,
     pace,
     budget: {
-      assigned: sum(rows.map((r) => r.assigned)),
-      spent: sum(rows.map((r) => (r.activity < 0 ? -r.activity : 0))),
+      assigned: sum(livingRows.map((r) => r.assigned)),
+      spent: sum(livingRows.map((r) => (r.activity < 0 ? -r.activity : 0))),
+      setAside: sum(rows.filter((r) => r.category.reserve).map((r) => r.assigned)),
       overspent,
     },
     missing,

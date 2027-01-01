@@ -115,9 +115,12 @@ describe('buildMonthReview', () => {
   it('reports the plan against what happened and the overspent categories', () => {
     const f = withHistory(fixture())
     f.assigned['2026-03'] = { rent: 150000, food: 40000, vac: 10000, pay: 999 }
+    f.transactions.push(txn({ date: '2026-03-15', amount: -7000, categoryId: 'vac', payee: 'Hotel' }))
     const r = buildMonthReview(f, '2026-03', '2026-04-10')
-    expect(r.budget.assigned).toBe(200000)
+    // the reserve's assignment is set aside, not part of the plan, and the draw from it is not spending
+    expect(r.budget.assigned).toBe(190000)
     expect(r.budget.spent).toBe(200000)
+    expect(r.budget.setAside).toBe(10000)
     expect(r.budget.overspent.map((o) => [o.category.id, o.assigned, o.activity, o.available])).toEqual([['food', 40000, -50000, -10000]])
   })
 
@@ -143,6 +146,6 @@ describe('buildMonthReview', () => {
     expect(r.income).toEqual({ value: 0, vsPrev: 0, vsAverage: 0 })
     expect(r.savingsRate).toEqual({ value: null, vsPrev: null, vsAverage: null })
     expect(r.pace).toEqual({ soFar: 0, usualByNow: 0, runRate: 0, projected: 0, averageMonth: 0, available: 0, daysLeft: 20, groups: [] })
-    expect(r.budget).toEqual({ assigned: 0, spent: 0, overspent: [] })
+    expect(r.budget).toEqual({ assigned: 0, spent: 0, setAside: 0, overspent: [] })
   })
 })

@@ -79,6 +79,9 @@ export function MonthReviewPage() {
               </strong>
             </span>
             <span>
+              <span className="muted">Set aside</span> <strong>{formatCents(review.budget.setAside)}</strong>
+            </span>
+            <span>
               <span className="muted">Overspent</span>{' '}
               <strong className={review.budget.overspent.length ? 'warn-text' : ''}>
                 {review.budget.overspent.length} {review.budget.overspent.length === 1 ? 'category' : 'categories'}
