@@ -1,7 +1,9 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ReportsNav } from '../components/ReportsNav'
+import { SpendingCurve } from '../components/SpendingCurve'
 import { currentDate, currentMonth, addMonths, formatMonth, shortMonth } from '../model/dates'
+import { hasSpending, spendingCurve } from '../model/home'
 import { formatCents } from '../model/money'
 import { buildMonthReview, type Headline, type Pace, type PaceFigures, type RateHeadline } from '../model/monthReview'
 import { trendPath } from '../model/trend'
@@ -16,6 +18,9 @@ export function MonthReviewPage() {
   const thisMonth = currentMonth()
   const month = param && /^\d{4}-\d{2}$/.test(param) ? param : thisMonth
   const review = useMemo(() => buildMonthReview(file, month, today), [file, month, today])
+  // A past month is drawn whole: its last day stands in for today.
+  const curveDate = `${month}-${String(review.throughDay).padStart(2, '0')}`
+  const curve = useMemo(() => spendingCurve(file, curveDate), [file, curveDate])
   const accountName = new Map(file.accounts.map((a) => [a.id, a.name]))
   const categoryName = (id: string | null) =>
     id === null ? 'Uncategorized' : id === INCOME_CATEGORY_ID ? 'Income' : file.categories.find((c) => c.id === id)?.name ?? '?'
@@ -48,6 +53,13 @@ export function MonthReviewPage() {
           <MoneyStat label="Net" h={review.net} prevLabel={prevLabel} avgLabel={avgLabel} upIsGood signed />
           <RateStat label="Savings rate" h={review.savingsRate} prevLabel={prevLabel} avgLabel={avgLabel} />
         </div>
+
+        {hasSpending(curve) && (
+          <section className="card">
+            <h3>Spending through the month</h3>
+            <SpendingCurve curve={curve} monthLabel={formatMonth(month).slice(0, 3)} />
+          </section>
+        )}
 
         {review.pace && <PaceCard pace={review.pace} throughDay={review.throughDay} />}
 
